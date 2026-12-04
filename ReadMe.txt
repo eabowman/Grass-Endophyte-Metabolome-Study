@@ -1,4 +1,8 @@
 The folders here contain R scripts and data files for the article "Host phylogeny and fungal foliar endophytes co-structure C4 grass metabolomes." written by Elizabeth A. Bowman*, Colin R. Morrison*, Caroline G. Chessher, Robert M. Plowes, Lawrence E. Gilbert
+<<<<<<< HEAD
+=======
+*indicates first authors
+>>>>>>> 4a6699c (Updated data files)
 
 Elizabeth A. Bowman is the author for correspondence on this article. 
 Address: 2907 Lake Austin Blvd.
