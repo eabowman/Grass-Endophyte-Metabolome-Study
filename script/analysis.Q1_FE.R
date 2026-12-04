@@ -182,6 +182,23 @@ ggplot(data.cf.cb,
         axis.text.x = element_blank(),
         axis.title = element_text(size = 12, color = 'black')) -> cf.ab.plot
 
+### Summary information ----
+# native status
+data.cf.cb %>%
+  group_by(Native.status) %>%
+  summarise(avg.read.ab = mean(read.abundance),
+            sd.read.ab = sd(read.abundance),
+            avg.read.richness = mean(read.richness),
+            sd.read.richness = sd(read.richness))
+
+# Genus
+data.cf.cb %>%
+  group_by(Genus) %>%
+  summarise(avg.read.ab = mean(read.abundance),
+            sd.read.ab = sd(read.abundance),
+            avg.read.richness = mean(read.richness),
+            sd.read.richness = sd(read.richness)) -> genus.cf.summary
+
 ## Culture-based ----
 cb.aov <- aov(cult.richness ~ Native.status + Genus, data = data.cf.cb)
 summary(cb.aov)
@@ -207,7 +224,7 @@ ggplot(data.cf.cb,
         axis.title = element_text(size = 12, color = 'black'),
         legend.position = 'none') -> cb.div.plot
 
-# Read abundance
+# Isolation frequency
 hist(data.cf.cb$isol.freq)
 shapiro.test(data.cf.cb$isol.freq)
 
@@ -234,6 +251,23 @@ ggplot(data.cf.cb,
                                    angle = 45, hjust = 1),
         axis.title = element_text(size = 12, color = 'black'),
         legend.position = 'none') -> cb.ab.plot
+
+### Summary information ----
+# native status
+data.cf.cb %>%
+  filter(!is.na(cult.richness)) %>%
+  group_by(Native.status) %>%
+  summarise(avg.cult.richness = mean(cult.richness),
+            sd.cult.richness = sd(cult.richness))
+
+# Genus
+data.cf.cb %>%
+  filter(!is.na(cult.richness)) %>%
+  group_by(Genus) %>%
+  summarise(avg.isol.freq = mean(isol.freq),
+            sd.isol.freq = sd(isol.freq),
+            avg.cult.richness = mean(cult.richness),
+            sd.cult.richness = sd(cult.richness)) -> genus.cb.summary
 
 # Supplementary Figure S3 ----
 
@@ -319,16 +353,19 @@ permutest(jacc.betadisper, permutations = 99)
 anova(jacc.betadisper)
 plot(jacc.betadisper)
 
-jacc.adonis <- adonis2(jacc.cult.dist ~ Native.status + Genus + PCNM1,
-                       by = 'term',
+# Genus
+jacc.adonis.g <- adonis2(jacc.cult.dist ~  Genus,
+                       by = 'margin',
                        data = data.cult.short,
-                       strata = data.cult.short$site)
-jacc.adonis
+                       permutations = 999)
+jacc.adonis.g
 
-# write out results
-as.data.frame(jacc.adonis) -> jacc.adonis
-write.csv(jacc.adonis, 'results/SupplementaryTableS3_CB_Jaccard.csv',
-          row.names = T)
+# Genus
+jacc.adonis.ns <- adonis2(jacc.cult.dist ~  Native.status,
+                       by = 'margin',
+                       data = data.cult.short,
+                       permutations = 999)
+jacc.adonis.ns
 
 #### NMDS plot: Jaccard Culture-based ----
 jacc.mds <- metaMDS(jacc.cult.dist, dist = 'bray',
@@ -380,15 +417,18 @@ permutest(horn.betadisper, permutations = 99)
 anova(horn.betadisper)
 plot(horn.betadisper)
 
-horn.adonis <- adonis2(horn.cult.dist ~ Native.status * Genus + PCNM1,
-                       by = 'term',
+# Genus
+horn.adonis.g <- adonis2(horn.cult.dist ~  Genus,
+                       by = 'margin',
                        data = data.cult.short,
-                       strata = data.cult.short$site)
-horn.adonis
+                       permutations = 999)
+horn.adonis.g
 
-# write out results
-as.data.frame(horn.adonis) -> horn.adonis
-write.csv(horn.adonis, 'results/SupplementaryTableS3_CB_MorisitaHorn.csv', row.names = T)
+# Genus
+horn.adonis.ns <- adonis2(horn.cult.dist ~  Native.status,
+                       by = 'margin',
+                       data = data.cult.short)
+horn.adonis.ns
 
 #### NMDS plot: Morisa Horn Culture-based ----
 horn.mds <- metaMDS(horn.cult.dist, dist = 'bray',
@@ -452,20 +492,24 @@ jacc.dist <- vegdist(comm.hell, method = 'jaccard', upper = F,
 horn.dist <- vegdist(comm.hell, method = 'horn', upper = F)
 
 # check for homogeneity of group dispersions
-jacc.betadisper <- betadisper(jacc.dist, group = data.all$Genus)
+jacc.betadisper <- betadisper(jacc.dist, group = data.free$Genus)
 permutest(jacc.betadisper, permutations = 99)
 anova(jacc.betadisper)
 plot(jacc.betadisper)
 
-jacc.adonis <- adonis2(jacc.dist ~ Native.status * Genus + PCNM1,
-                       by = 'term',
+jacc.adonis.g <- adonis2(jacc.dist ~ Genus,
+                       by = 'margin',
                        data = data.free,
-                       strata = data.free$site)
-jacc.adonis
+                       permutations = 999)
+jacc.adonis.g
 
-# write out results
-as.data.frame(jacc.adonis) -> jacc.adonis
-write.csv(jacc.adonis, 'results/SupplementaryTableS3_CF_Jaccard.csv', row.names = T)
+
+jacc.adonis.ns <- adonis2(jacc.dist ~ Native.status,
+                       by = 'margin',
+                       data = data.free,
+                       permutations = 999)
+jacc.adonis.ns
+
 
 #### NMDS plot: Jaccard Culture-free ----
 jacc.mds <- metaMDS(jacc.dist, dist = 'bray',
@@ -528,16 +572,23 @@ ggsave("figure/SupplementaryFigureS4.jpeg",
     
 # PERMANOVA: Morisita Horn Culture-free ----
 # check for homogeneity of group dispersions
-horn.betadisper <- betadisper(horn.dist, group = data.free$Genus)
+horn.betadisper <- betadisper(horn.dist, group = data.free$Native.status)
 permutest(horn.betadisper, permutations = 99)
 anova(horn.betadisper)
 plot(horn.betadisper)
 
-horn.adonis <- adonis2(horn.dist ~ Native.status * Genus + PCNM1,
-                       by = 'term',
+horn.adonis.g <- adonis2(horn.dist ~  Genus,
+                       by = 'margin',
                        data = data.free,
-                       strata = data.free$site)
-horn.adonis
+                       permutations = 999)
+horn.adonis.g
+
+
+horn.adonis.ns <- adonis2(horn.dist ~  Native.status,
+                       by = 'margin',
+                       data = data.free,
+                       permutations = 999)
+horn.adonis.ns
 
 # write out results
 as.data.frame(horn.adonis) -> horn.adonis

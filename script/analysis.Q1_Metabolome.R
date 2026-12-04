@@ -32,7 +32,8 @@ meta$SampleID <- as.character(meta$SampleID)
 # Reorder meta to match the rows
 meta_ordered <- meta[match(rownames(sampsByCompounds_bin), meta$SampleID), ]
 # Create the group vector 
-group_var <- meta_ordered$Native.status # change between PC1 and PC2
+group_var <- meta_ordered$Genus # change between PC1 and PC2
+group_nat <- meta_ordered$Native.status # change between PC1 and PC2
 
 
 ### ---  PCA on presence/absence metabolite data ###
@@ -47,7 +48,8 @@ samps_hell <- decostand(samps_clean, method = "hellinger")
 # Run PCA
 pca_res <- prcomp(samps_hell, scale. = FALSE)
 scores <- as.data.frame(pca_res$x)
-scores$Group <- group_var
+scores$Group_genus <- group_var
+scores$Group_native <- group_nat
 scores$SampleID <- rownames(sampsByCompounds_bin)
 
 # Extract proportion of variance explained
@@ -56,15 +58,13 @@ var_explained <- summary(pca_res)$importance[2, ] * 100
 
 ### plot it
 # FIGURE 1A: NATIVE vs NON-native metabolomes
-pca1<-ggplot(scores, aes(PC1, PC2, color = Group, fill = Group)) +
-  geom_point(shape = 21, size = 3.2, stroke = 0.7, alpha = 0.95, color = "black") +
-  stat_ellipse(aes(group = Group), level = 0.95, size = 0.8, alpha = 0.5,linetype="longdash") +
+pca1<-ggplot(scores, aes(PC1, PC2, color = Group_native, fill = Group_genus)) +
+  geom_point(shape = 21, size = 2, stroke = 0.7, alpha = 0.95, color = "black") +
+  stat_ellipse(aes(group = Group_native), level = 0.95, size = 0.8, alpha = 0.5,linetype="longdash") +
   xlab(paste0("PC1 (", format(round(var_explained[1], 1), nsmall = 1), "%)")) +
   ylab(paste0("PC2 (", format(round(var_explained[2], 1), nsmall = 1), "%)")) +
-  scale_color_manual(values = c("Native"= "#00688B",
-                                "Nonnative" = "#D3D3D3")) +
-  scale_fill_manual(values = c("Native" = "#00688B",
-                               "Nonnative" = "#D3D3D3" )) +
+  scale_fill_brewer(type = 'div', palette = 1) +
+  scale_color_manual(values = c('black', 'grey')) +
   theme_classic() +
   theme(
     panel.border = element_blank(),
@@ -73,13 +73,14 @@ pca1<-ggplot(scores, aes(PC1, PC2, color = Group, fill = Group)) +
     axis.text.y  = element_text(size = 12, color = "black"),
     axis.title.x = element_text(margin = margin(t = 20), vjust = 0.5, size = 16),
     axis.title.y = element_text(margin = margin(t = 20), vjust = 5.0, size = 16),
-    legend.position = "right",
+    legend.position = "none",
     legend.title = element_blank(),
     legend.text = element_text(size=12),
     plot.margin  = margin(t = 5, r = 0, b = 10, l = 25, unit = "pt")
   )
 #
 pca1
+# Figure 1 is generated after analysis.Q1_FE.R is run.
 
 
 ### SUPPLEMENTAL FIGURE: NATIVE vs Established vs NON-native 
@@ -129,8 +130,13 @@ group_var <- meta_ordered$Native.status.fine # change for different nativeness c
 
 
 ### Run PERMANOVA on NATIVE v NON-native
-permanova_res <- adonis2(jaccard ~ Native.status * Genus,
-                         by = "term",
+permanova_res_nat <- adonis2(jaccard ~ Native.status,
+                         data = meta_ordered, 
+                         permutations = 9999)
+permanova_res_nat
+
+### Run PERMANOVA on Genus
+permanova_res <- adonis2(jaccard ~  Genus,
                          data = meta_ordered, 
                          permutations = 9999)
 permanova_res
